@@ -1,0 +1,128 @@
+name: Web Access Plugin CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+concurrency:
+  group: web-access-plugin-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "10.23.0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  web-access-check:
+    name: web-access-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Repo check
+        run: pnpm check
+
+      - name: Verify web access plugin
+        run: pnpm test -- src/agents/tools/browser-tool.test.ts
+
+      - name: Verify governance
+        run: pnpm test -- src/agents/tools/web-search.test.ts
+
+      - name: Verify required checks contract
+        run: pnpm test -- src/agents/tools/web-fetch-visibility.test.ts
+
+  web-access-typecheck:
+    name: web-access-typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: TypeScript checks
+        run: pnpm tsgo
+
+  web-access-verify:
+    name: web-access-verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Plugin tests
+        run: pnpm test -- src/agents/tools/browser-tool.test.ts
+
+      - name: Orchestrator tests
+        run: pnpm test -- src/agents/tools/web-search.test.ts
+
+      - name: Regression tests
+        run: pnpm test -- src/agents/tools/web-fetch-visibility.test.ts
+
+      - name: System orchestrator tests
+        run: pnpm test -- src/agents/tools/web-tools.readability.test.ts
+
+      - name: Eval set tests
+        run: pnpm test -- src/web/login.test.ts
+
+      - name: Site memory tests
+        run: pnpm test -- extensions/memory-lancedb/index.test.ts
+
+      - name: Build validation
+        run: pnpm check
