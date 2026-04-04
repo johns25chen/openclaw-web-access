@@ -4,31 +4,126 @@ on:
   push:
     branches:
       - main
-
   pull_request:
     branches:
       - main
-
   merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-access-plugin-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   web-access-check:
     name: web-access-check
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - run: echo "Running check..."
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Repo check
+        run: pnpm check
+
+      - name: Verify web access plugin
+        run: node --import tsx scripts/verify-web-access-plugin.ts
+
+      - name: Verify governance
+        run: node --import tsx scripts/verify-web-access-governance.ts
+
+      - name: Verify required checks contract
+        run: node --import tsx scripts/verify-web-access-required-checks.ts
 
   web-access-typecheck:
     name: web-access-typecheck
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - run: echo "Running typecheck..."
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm tsgo
 
   web-access-verify:
     name: web-access-verify
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - run: echo "Running verify..."
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Plugin tests
+        run: pnpm test -- extensions/openclaw-web-access/index.test.ts
+
+      - name: Orchestrator tests
+        run: pnpm test -- extensions/openclaw-web-access/src/orchestrator.test.ts
+
+      - name: Regression tests
+        run: pnpm test -- extensions/openclaw-web-access/src/regression.test.ts
+
+      - name: System orchestrator tests
+        run: pnpm test -- extensions/openclaw-web-access/src/system-orchestrator.test.ts
+
+      - name: Eval set tests
+        run: pnpm test -- extensions/openclaw-web-access/src/eval-set.test.ts
+
+      - name: Site memory tests
+        run: pnpm test -- extensions/openclaw-site-memory/src/store.test.ts
+
+      - name: Verify pilot
+        run: node --import tsx scripts/verify-web-access-pilot.ts
+
+      - name: Verify system
+        run: node --import tsx scripts/verify-web-access-system.ts
+
+      - name: Verify release readiness
+        run: node --import tsx scripts/verify-web-access-release-readiness.ts
+
+      - name: Build verification
+        run: node scripts/tsdown-build.mjs
