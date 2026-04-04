@@ -1,4 +1,4 @@
-<name: Web Access Plugin CI
+name: Web Access Plugin CI
 
 on:
   pull_request:
@@ -134,4 +134,4 @@ jobs:
         run: node --import tsx scripts/verify-web-access-release-readiness.ts
 
       - name: Build validation
-        run: node scripts/tsdown-build.mjs>
+        run: node scripts/tsdown-build.mjs
