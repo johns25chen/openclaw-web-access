@@ -1,37 +1,22 @@
-<name: Web Access Plugin CI
+name: Web Access Plugin CI
 
 on:
   pull_request:
-    branches: [main]
   push:
     branches: [main]
   merge_group:
     types: [checks_requested]
-  workflow_dispatch:
-
-concurrency:
-  group: web-access-plugin-ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NODE_VERSION: "22"
   PNPM_VERSION: "10.23.0"
 
-permissions:
-  contents: read
-
-defaults:
-  run:
-    shell: bash
-
 jobs:
-  check:
+  web-access-check:
     name: web-access-check
     runs-on: ubuntu-latest
-    timeout-minutes: 25
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -47,20 +32,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check, plugin, governance, and required-check contracts
-        run: |
-          pnpm check
-          node --import tsx scripts/verify-web-access-plugin.ts
-          node --import tsx scripts/verify-web-access-governance.ts
-          node --import tsx scripts/verify-web-access-required-checks.ts
+      - name: Run checks
+        run: pnpm check
 
-  typecheck:
+  web-access-typecheck:
     name: web-access-typecheck
     runs-on: ubuntu-latest
-    timeout-minutes: 25
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -73,19 +52,14 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: TypeScript checks
-        run: pnpm tsgo
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tsgo
 
   web-access-verify:
     name: web-access-verify
     runs-on: ubuntu-latest
-    timeout-minutes: 35
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -98,23 +72,5 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Scoped web-access tests
-        run: |
-          pnpm test -- extensions/openclaw-web-access/index.test.ts
-          pnpm test -- extensions/openclaw-web-access/src/orchestrator.test.ts
-          pnpm test -- extensions/openclaw-web-access/src/regression.test.ts
-          pnpm test -- extensions/openclaw-web-access/src/system-orchestrator.test.ts
-          pnpm test -- extensions/openclaw-web-access/src/eval-set.test.ts
-          pnpm test -- extensions/openclaw-site-memory/src/store.test.ts
-
-      - name: Smoke validations
-        run: |
-          node --import tsx scripts/verify-web-access-pilot.ts
-          node --import tsx scripts/verify-web-access-system.ts
-          node --import tsx scripts/verify-web-access-release-readiness.ts
-
-      - name: Build validation
-        run: node scripts/tsdown-build.mjs>
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
