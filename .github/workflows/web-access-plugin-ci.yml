@@ -51,13 +51,13 @@ jobs:
         run: pnpm check
 
       - name: Verify web access plugin
-        run: node --import tsx scripts/verify-web-access-plugin.ts
+        run: pnpm test -- src/agents/tools/browser-tool.test.ts
 
       - name: Verify governance
-        run: node --import tsx scripts/verify-web-access-governance.ts
+        run: pnpm test -- src/agents/tools/web-search.test.ts
 
       - name: Verify required checks contract
-        run: node --import tsx scripts/verify-web-access-required-checks.ts
+        run: pnpm test -- src/agents/tools/web-fetch-visibility.test.ts
 
   web-access-typecheck:
     name: web-access-typecheck
