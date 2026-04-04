@@ -1,129 +1,120 @@
-name: Web Access Plugin CI
+<name: Web Access Plugin CI
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
-    branches:
-      - main
+    branches: [main]
+  push:
+    branches: [main]
   merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+concurrency:
+  group: web-access-plugin-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "10.23.0"
 
 permissions:
   contents: read
 
-concurrency:
-  group: web-access-plugin-ci-${{ github.ref }}
-  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  web-access-check:
+  check:
     name: web-access-check
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Repo check
-        run: pnpm check
+      - name: Check, plugin, governance, and required-check contracts
+        run: |
+          pnpm check
+          node --import tsx scripts/verify-web-access-plugin.ts
+          node --import tsx scripts/verify-web-access-governance.ts
+          node --import tsx scripts/verify-web-access-required-checks.ts
 
-      - name: Verify web access plugin
-        run: node --import tsx scripts/verify-web-access-plugin.ts
-
-      - name: Verify governance
-        run: node --import tsx scripts/verify-web-access-governance.ts
-
-      - name: Verify required checks contract
-        run: node --import tsx scripts/verify-web-access-required-checks.ts
-
-  web-access-typecheck:
+  typecheck:
     name: web-access-typecheck
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck
+      - name: TypeScript checks
         run: pnpm tsgo
 
   web-access-verify:
     name: web-access-verify
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Plugin tests
-        run: pnpm test -- extensions/openclaw-web-access/index.test.ts
+      - name: Scoped web-access tests
+        run: |
+          pnpm test -- extensions/openclaw-web-access/index.test.ts
+          pnpm test -- extensions/openclaw-web-access/src/orchestrator.test.ts
+          pnpm test -- extensions/openclaw-web-access/src/regression.test.ts
+          pnpm test -- extensions/openclaw-web-access/src/system-orchestrator.test.ts
+          pnpm test -- extensions/openclaw-web-access/src/eval-set.test.ts
+          pnpm test -- extensions/openclaw-site-memory/src/store.test.ts
 
-      - name: Orchestrator tests
-        run: pnpm test -- extensions/openclaw-web-access/src/orchestrator.test.ts
+      - name: Smoke validations
+        run: |
+          node --import tsx scripts/verify-web-access-pilot.ts
+          node --import tsx scripts/verify-web-access-system.ts
+          node --import tsx scripts/verify-web-access-release-readiness.ts
 
-      - name: Regression tests
-        run: pnpm test -- extensions/openclaw-web-access/src/regression.test.ts
-
-      - name: System orchestrator tests
-        run: pnpm test -- extensions/openclaw-web-access/src/system-orchestrator.test.ts
-
-      - name: Eval set tests
-        run: pnpm test -- extensions/openclaw-web-access/src/eval-set.test.ts
-
-      - name: Site memory tests
-        run: pnpm test -- extensions/openclaw-site-memory/src/store.test.ts
-
-      - name: Verify pilot
-        run: node --import tsx scripts/verify-web-access-pilot.ts
-
-      - name: Verify system
-        run: node --import tsx scripts/verify-web-access-system.ts
-
-      - name: Verify release readiness
-        run: node --import tsx scripts/verify-web-access-release-readiness.ts
-
-      - name: Build verification
-        run: node scripts/tsdown-build.mjs
+      - name: Build validation
+        run: node scripts/tsdown-build.mjs>
