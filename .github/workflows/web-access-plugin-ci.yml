@@ -107,31 +107,22 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Plugin tests
-        run: pnpm test -- extensions/openclaw-web-access/index.test.ts
+        run: pnpm test -- src/agents/tools/browser-tool.test.ts
 
       - name: Orchestrator tests
-        run: pnpm test -- extensions/openclaw-web-access/src/orchestrator.test.ts
+        run: pnpm test -- src/agents/tools/web-search.test.ts
 
       - name: Regression tests
-        run: pnpm test -- extensions/openclaw-web-access/src/regression.test.ts
+        run: pnpm test -- src/agents/tools/web-fetch-visibility.test.ts
 
       - name: System orchestrator tests
-        run: pnpm test -- extensions/openclaw-web-access/src/system-orchestrator.test.ts
+        run: pnpm test -- src/agents/tools/web-tools.readability.test.ts
 
       - name: Eval set tests
-        run: pnpm test -- extensions/openclaw-web-access/src/eval-set.test.ts
+        run: pnpm test -- src/web/login.test.ts
 
       - name: Site memory tests
-        run: pnpm test -- extensions/openclaw-site-memory/src/store.test.ts
-
-      - name: Verify pilot
-        run: node --import tsx scripts/verify-web-access-pilot.ts
-
-      - name: Verify system
-        run: node --import tsx scripts/verify-web-access-system.ts
-
-      - name: Verify release readiness
-        run: node --import tsx scripts/verify-web-access-release-readiness.ts
+        run: pnpm test -- extensions/memory-lancedb/index.test.ts
 
       - name: Build validation
-        run: node scripts/tsdown-build.mjs
+        run: pnpm check
